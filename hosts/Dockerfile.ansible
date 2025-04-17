@@ -1,0 +1,5 @@
+FROM lab_base:latest
+
+RUN sudo apt update \
+    && sudo apt install --no-install-recommends --no-install-suggests -y \
+    ansible
