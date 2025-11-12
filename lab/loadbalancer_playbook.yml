@@ -1,0 +1,85 @@
+---
+- name: Configure nginx load balancer
+  hosts: loadbalancers
+  become: yes
+
+  vars_files:
+    - vars/loadbalancer_vars.yml
+
+  handlers:
+    - name: restart nginx
+      shell: |
+        pkill {{ lb_nginx_service_name }} 2>/dev/null || true
+        service {{ lb_nginx_service_name }} start || /etc/init.d/{{ lb_nginx_service_name }} start || {{ lb_nginx_service_name }}
+      args:
+        executable: /bin/bash
+      register: nginx_restart
+      changed_when: nginx_restart.rc == 0
+      failed_when: false
+
+    - name: start nginx
+      shell: |
+        service {{ lb_nginx_service_name }} start || /etc/init.d/{{ lb_nginx_service_name }} start || {{ lb_nginx_service_name }}
+      args:
+        executable: /bin/bash
+      register: nginx_start
+      changed_when: nginx_start.rc == 0
+      failed_when: false
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install nginx
+      apt:
+        name: "{{ lb_nginx_package }}"
+        state: present
+      notify: start nginx
+
+    - name: Remove default nginx site configuration
+      file:
+        path: "{{ lb_nginx_sites_enabled }}/default"
+        state: absent
+      notify: restart nginx
+
+    - name: Deploy load balancer configuration from template
+      template:
+        src: templates/loadbalancer.conf.j2
+        dest: "{{ lb_nginx_sites_available }}/loadbalancer.conf"
+        mode: "{{ lb_config_file_mode }}"
+      notify: restart nginx
+
+    - name: Enable load balancer site configuration
+      file:
+        src: "{{ lb_nginx_sites_available }}/loadbalancer.conf"
+        dest: "{{ lb_nginx_sites_enabled }}/loadbalancer.conf"
+        state: link
+      notify: restart nginx
+
+    - name: Ensure nginx is running
+      shell: pgrep {{ lb_nginx_service_name }}
+      register: nginx_check
+      changed_when: false
+      failed_when: false
+
+    - name: Start nginx if not running
+      shell: |
+        service {{ lb_nginx_service_name }} start || /etc/init.d/{{ lb_nginx_service_name }} start || {{ lb_nginx_service_name }}
+      args:
+        executable: /bin/bash
+      when: nginx_check.rc != 0
+
+    - name: Verify nginx is running
+      shell: pgrep {{ lb_nginx_service_name }}
+      register: nginx_verify
+      changed_when: false
+      failed_when: nginx_verify.rc != 0
+
+    - name: Display load balancer status
+      debug:
+        msg:
+          - "Load balancer is running on {{ inventory_hostname }} at {{ ansible_host }}"
+          - "Backend servers: {% for server in backend_servers %}{{ server.name }}:{{ server.port }}{% if not loop.last %}, {% endif %}{% endfor %}"
+          - "Load balancing method: {{ lb_balance_method }}"

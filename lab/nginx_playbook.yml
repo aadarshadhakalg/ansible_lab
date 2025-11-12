@@ -1,0 +1,69 @@
+---
+- name: Install and configure nginx on webservers
+  hosts: webservers
+  become: yes
+
+  vars_files:
+    - vars/nginx_vars.yml
+
+  handlers:
+    - name: restart nginx
+      shell: |
+        pkill {{ nginx_service_name }} 2>/dev/null || true
+        {{ nginx_start_commands | join(' || ') }}
+      args:
+        executable: /bin/bash
+      register: nginx_restart
+      changed_when: nginx_restart.rc == 0
+      failed_when: false
+
+    - name: start nginx
+      shell: |
+        {{ nginx_start_commands | join(' || ') }}
+      args:
+        executable: /bin/bash
+      register: nginx_start
+      changed_when: nginx_start.rc == 0
+      failed_when: false
+
+  tasks:
+    - name: Update apt cache
+      apt:
+        update_cache: yes
+        cache_valid_time: 3600
+
+    - name: Install nginx
+      apt:
+        name: "{{ nginx_package }}"
+        state: present
+      notify: start nginx
+
+    - name: Deploy custom index.html from template
+      template:
+        src: templates/index.html.j2
+        dest: "{{ nginx_document_root }}/{{ nginx_index_file }}"
+        mode: "{{ web_file_mode }}"
+      notify: restart nginx
+
+    - name: Ensure nginx is running
+      shell: pgrep {{ nginx_service_name }}
+      register: nginx_check
+      changed_when: false
+      failed_when: false
+
+    - name: Start nginx if not running
+      shell: |
+        {{ nginx_start_commands | join(' || ') }}
+      args:
+        executable: /bin/bash
+      when: nginx_check.rc != 0
+
+    - name: Verify nginx is running
+      shell: pgrep {{ nginx_service_name }}
+      register: nginx_verify
+      changed_when: false
+      failed_when: nginx_verify.rc != 0
+
+    - name: Display nginx status
+      debug:
+        msg: "Nginx is running on {{ inventory_hostname }} at {{ ansible_host }}"

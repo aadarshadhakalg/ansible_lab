@@ -1,0 +1,20 @@
+---
+# Nginx configuration variables
+nginx_package: nginx
+nginx_service_name: nginx
+nginx_document_root: /var/www/html
+nginx_index_file: index.html
+
+# Template variables
+page_title: "Welcome to Ansible Lab"
+page_emoji: "🚀"
+managed_by: "Ansible Automation"
+
+# Service configuration
+nginx_start_commands:
+  - "service nginx start"
+  - "/etc/init.d/nginx start"
+  - "nginx"
+
+# File permissions
+web_file_mode: "0644"

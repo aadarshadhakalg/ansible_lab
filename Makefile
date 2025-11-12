@@ -1,2 +1,3 @@
 .PHONY: ansible
-		docker compose exec ansible "/bin/bash"
+ansible:
+	docker compose exec ansible "/bin/bash"
