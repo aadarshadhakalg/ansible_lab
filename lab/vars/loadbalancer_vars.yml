@@ -1,12 +1,4 @@
 ---
-# Load balancer configuration variables
-lb_nginx_package: nginx
-lb_nginx_service_name: nginx
-lb_nginx_config_dir: /etc/nginx
-lb_nginx_sites_available: /etc/nginx/sites-available
-lb_nginx_sites_enabled: /etc/nginx/sites-enabled
-
-# Backend servers configuration
 backend_servers:
   - name: webserver1
     ip: webserver1
@@ -19,7 +11,3 @@ backend_servers:
 lb_listen_port: 80
 lb_server_name: loadbalancer
 lb_upstream_name: webservers_backend
-lb_balance_method: round_robin
-
-# File permissions
-lb_config_file_mode: "0644"

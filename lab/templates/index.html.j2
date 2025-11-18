@@ -36,12 +36,10 @@
         <div class="info">
             <p><strong>Server:</strong> {{ inventory_hostname }}</p>
             <p><strong>IP Address:</strong> {{ ansible_host }}</p>
-            <p><strong>Managed by:</strong> {{ managed_by }}</p>
             <p><strong>OS:</strong> {{ ansible_distribution }} {{ ansible_distribution_version }}</p>
-            <p><strong>Web Server:</strong> {{ nginx_package }}</p>
         </div>
         <div class="status">
-            {{ nginx_service_name | title }} is configured and running
+            Nginx is configured and running
         </div>
     </div>
 </body>

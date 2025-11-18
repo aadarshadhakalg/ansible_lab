@@ -8,9 +8,9 @@
 
   handlers:
     - name: restart nginx
-      shell: |
-        pkill {{ nginx_service_name }} 2>/dev/null || true
-        {{ nginx_start_commands | join(' || ') }}
+      ansible.builtin.shell: |
+        pkill nginx 2>/dev/null || true
+        nginx
       args:
         executable: /bin/bash
       register: nginx_restart
@@ -18,52 +18,46 @@
       failed_when: false
 
     - name: start nginx
-      shell: |
-        {{ nginx_start_commands | join(' || ') }}
-      args:
-        executable: /bin/bash
+      ansible.builtin.command: nginx
       register: nginx_start
       changed_when: nginx_start.rc == 0
       failed_when: false
 
   tasks:
     - name: Update apt cache
-      apt:
+      ansible.builtin.apt:
         update_cache: yes
         cache_valid_time: 3600
 
     - name: Install nginx
-      apt:
-        name: "{{ nginx_package }}"
+      ansible.builtin.apt:
+        name: "nginx"
         state: present
       notify: start nginx
 
     - name: Deploy custom index.html from template
-      template:
+      ansible.builtin.template:
         src: templates/index.html.j2
-        dest: "{{ nginx_document_root }}/{{ nginx_index_file }}"
-        mode: "{{ web_file_mode }}"
+        dest: "/var/www/html/index.html"
+        mode: "0644"
       notify: restart nginx
 
     - name: Ensure nginx is running
-      shell: pgrep {{ nginx_service_name }}
+      ansible.builtin.command: pgrep nginx
       register: nginx_check
       changed_when: false
       failed_when: false
 
     - name: Start nginx if not running
-      shell: |
-        {{ nginx_start_commands | join(' || ') }}
-      args:
-        executable: /bin/bash
+      ansible.builtin.command: nginx
       when: nginx_check.rc != 0
 
     - name: Verify nginx is running
-      shell: pgrep {{ nginx_service_name }}
+      ansible.builtin.command: pgrep nginx
       register: nginx_verify
       changed_when: false
       failed_when: nginx_verify.rc != 0
 
     - name: Display nginx status
-      debug:
+      ansible.builtin.debug:
         msg: "Nginx is running on {{ inventory_hostname }} at {{ ansible_host }}"
