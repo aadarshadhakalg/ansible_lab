@@ -8,7 +8,7 @@
 
   handlers:
     - name: restart nginx
-      ansible.builtin.debug: |
+      ansible.builtin.shell: |
         pkill nginx 2>/dev/null || true
         nginx
       args:
